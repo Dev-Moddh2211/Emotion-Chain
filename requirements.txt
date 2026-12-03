@@ -1,0 +1,13 @@
+librosa
+numpy
+pandas
+scikit-learn
+scipy
+matplotlib
+seaborn
+torch
+tqdm
+networkx
+optuna
+shap
+jupyterlab

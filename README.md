@@ -1,54 +1,67 @@
 # EmotionChain
 
-EmotionChain is a semester project on speech emotion recognition using the Ryerson Audio-Visual Database of Emotional Speech and Song (RAVDESS). It compares acoustic-feature classifiers with sequence models evaluated across held-out speakers.
+EmotionChain is a sixth-semester minor project completed under the supervision of Dr. Ashish Ranjan. It studies speech emotion recognition on the Ryerson Audio-Visual Database of Emotional Speech and Song (RAVDESS).
 
-## Research question
+## Project question
 
-Can information from nearby utterances improve emotion classification beyond acoustic features from an individual utterance, when evaluation holds out each speaker in turn?
+Can context from a speaker's preceding utterances improve emotion classification when each evaluation fold holds out one actor?
 
-## Dataset and evaluation
+## Dataset and protocol
 
-The supplied feature set contains 2,452 RAVDESS utterances from 24 actors and eight emotion labels. The reported evaluation is leave-one-actor-out (LOAO): each fold holds out one actor for testing and trains on the remaining actors. This reduces the risk that a model scores well by learning speaker-specific voice characteristics. It does not address every source of bias or guarantee generalization to other datasets.
+The feature bundle contains 2,452 utterances from 24 actors and eight emotion classes. Leave-one-actor-out (LOAO) cross-validation trains on 23 actors and evaluates on the held-out actor. Scaling is fitted within each training fold in the enhanced notebook.
 
-The sequence experiments use windows of six utterances. A later audit found that RAVDESS files are arranged by emotion within actor/session groups. In this ordering, the next label matches the current label with probability 0.875. Sequence windows therefore contain label information from the recording layout. The sequence-model results below should be treated as exploratory and are not evidence that natural emotional dynamics improve recognition.
+The sequence model uses the six preceding utterances to predict the next utterance. Files are grouped by emotion in filename order within an actor. When the metadata is sorted by actor and path, 2,122 of 2,428 adjacent pairs have the same label (0.874; earlier summaries rounded this to about 0.875). The sequence windows can therefore use structure created by the recording protocol. Their higher recorded scores do not show that natural emotional context improves recognition.
 
-A chi-square test on adjacent label transitions was also reported. Since adjacent pairs overlap and labels are arranged by the recording protocol, treating all pairs as independent does not provide a reliable inferential p-value. The transition analysis is descriptive; it should not be used to make a claim about psychological emotion transitions.
+Windowing also removes the first six target positions for each actor: 2,452 - 24 × 6 = 2,308. That is why the sequence per-class report covers 2,308 examples. The flat SVM ablation scores use utterance-level examples, so those figures are not a matched comparison. A matched SVM score on the same target utterances is needed before attributing a gain to sequence modeling.
 
-## Results
+## Recorded results
 
-| Model | Reported LOAO accuracy | Weighted F1 | Interpretation |
+These figures come from different saved experiment outputs and should be read with their configurations. See [the results audit](results/RESULTS_AUDIT.md) for sources and limits.
+
+| Experiment | LOAO accuracy | Weighted F1 | Source |
 |---|---:|---:|---|
-| Metadata baseline | 15.3% ± 0.4% | 0.072 | Reference baseline |
-| MFCC-40 + SVM | 51.6% ± 9.8% | 0.498 | Acoustic-feature baseline |
-| Full 425-feature SVM | 61.8% ± 8.1% in ablation CSV; 58.45% ± 9.27% in model-comparison CSV | 0.606 in ablation CSV | Non-sequence comparator; reported accuracy conflicts across files |
-| Enhanced BiLSTM | 64.9% ± 11.5% | 0.633 | Sequence result; potentially affected by file ordering |
-| Transformer (A3) | 68.0% ± 9.4% | 0.665 | Sequence result; potentially affected by file ordering |
-| Soft-voting ensemble (A5) | 68.1% ± 9.4% | 0.668 | Sequence result; potentially affected by file ordering |
+| Original 411-feature BiLSTM, window=5 | 62.37% ± 10.35% | 0.608 mean fold F1 | Saved baseline notebook output |
+| 425-feature SVM ablation, RBF C=10, gamma=`scale` | 61.80% ± 8.11% | 0.606 | `ablation_results.csv` |
+| 425-feature SVM model comparison, RBF C=10, gamma=0.005, class-balanced | 58.45% ± 9.27% | not recorded | `table3_model_comparison.csv` |
+| Enhanced BiLSTM, 425 features, window=6 | 64.90% ± 11.50% | 0.633 | `table3_model_comparison.csv` and report table |
+| Soft-voting sequence ensemble | 68.10% ± 9.40% | 0.668 | 24-fold `ensemble_loao_results.csv` |
 
-The SVM does not use cross-utterance windows, so it is the appropriate comparator for a primary result. However, the two supplied CSVs report different accuracies for the full-feature SVM (61.80% and 58.45%). The discrepancy must be resolved against fold-level predictions before either number is presented as the final score. Sequence scores are retained for transparency, with the ordering caveat above; current files do not quantify how much of their apparent gain is explained by ordering.
+The two SVM rows use different settings. They are separate configurations, not duplicate measurements of one model. The sequence models also evaluate fewer target utterances than the flat SVM, and their windows follow emotion-grouped file order. Treat the higher sequence scores as exploratory. The BiLSTM weighted F1 of 0.633 is a reported summary; the pooled per-class table gives 0.649, so the aggregation method should be confirmed before quoting either as a single headline metric.
 
-The per-class metrics table sums to 2,308 examples, fewer than the 2,452 utterances stated for the feature set. The available files do not explain the difference.
+## Transition analysis
 
-## Model details
-
-The enhanced BiLSTM uses 425-dimensional features, six-utterance windows, three bidirectional LSTM layers with 320 hidden units, scaled dot-product attention, and an eight-class output. The recorded training setup includes AdamW, OneCycleLR, class-weighted cross-entropy, label smoothing, and Mixup. These details describe the saved experiment; the training code is not included here for independent verification.
+The transition counts are descriptive only. The earlier chi-square calculation treated overlapping adjacent pairs as independent, so its p-value is unreliable. It should not be used to claim that natural emotional transitions are non-random. The notebook now reports the adjacent-label match rate and transition matrix without that significance claim.
 
 ## Repository contents
 
-- `data/`: extracted feature matrix, metadata, and label encoder; no raw RAVDESS audio
-- `models/`: saved SVM and BiLSTM model artifacts and scalers
-- `results/`: reported aggregate and per-class evaluation tables
-- `figures/`: plots used to summarize the experiments
-- `reports/project_report.html`: visual project report
-- `reports/ieee_latex_tables.tex`: LaTeX table snippets
-- `reports/presentation_notes.md`: concise notes on methods and limitations
-- `METHODS_AND_LIMITATIONS.md`: evaluation caveat and follow-up design
+- `notebooks/`: original 411-feature baseline and enhanced 425-feature experiment code
+- `artifacts/baseline_411/`: outputs generated by rerunning the original baseline notebook (created on first run)
+- `data/`: precomputed features, portable metadata, and label encoder; no raw audio
+- `models/`: saved model weights, scalers, and SVM artifact
+- `results/`: evaluation tables and per-actor ensemble scores
+- `figures/`: plots from the saved experiments
+- `reports/project_report.html`: visual summary with limitations
+- `METHODS_AND_LIMITATIONS.md`: evaluation caveats and next steps
+- `results/RESULTS_AUDIT.md`: result provenance and discrepancies
 
-## Reproducibility
+## Setup and rerun
 
-This repository is an output bundle, not a complete runnable implementation. It does not include the feature-extraction pipeline, training/evaluation scripts, environment lockfile, or raw audio. The saved artifacts and tables allow inspection of selected outputs but are not enough to reproduce the reported cross-validation from scratch. The example model files are Python pickle/PyTorch artifacts; the pickle files should only be loaded from a trusted source.
+Use Python 3.11 or newer. The original exact package versions were not saved; `requirements.txt` lists the required libraries without pinning versions.
 
-A follow-up evaluation should construct sequence windows so that window position does not reveal the target label, then rerun actor-held-out evaluation. The split and window construction should be documented and checked in code. Any transition analysis should account for dependence between adjacent observations and for the dataset's recording order.
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+```
+
+Download and unpack RAVDESS separately. Do not commit the raw audio. Point `RAVDESS_ROOT` to the directory containing the actor folders, then start Jupyter from this repository root:
+
+```bash
+export RAVDESS_ROOT="/path/to/Audio_Speech_Actors_01-24"
+jupyter lab notebooks/emotionchain_enhanced_425.ipynb
+```
+
+Run the notebook from top to bottom. Feature extraction and all 24 actor folds can take substantial time. The notebooks write generated files under `data/`, `models/`, `figures/`, and `results/`.
 
 ## Dataset citation
 

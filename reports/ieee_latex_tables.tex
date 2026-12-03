@@ -1,0 +1,108 @@
+
+% ==========================================================
+% TABLE I — Multi-model LOAO Accuracy Comparison (RAVDESS)
+% ==========================================================
+\begin{table}[!htbp]
+\renewcommand{\arraystretch}{1.2}
+\caption{LOAO Accuracy Comparison on RAVDESS (425-dim Features)}
+\label{tab:model_comparison}
+\centering
+\begin{tabular}{lccc}
+\hline\hline
+\textbf{Model} & \textbf{Acc (\%)} & \textbf{±std} & \textbf{F1-wt} \\
+\hline
+Metadata only (baseline)       & 15.3 & ±0.4  & 0.072 \\
+MFCC-40 + SVM-RBF              & 51.6 & ±9.8  & 0.498 \\
+MFCC+$\Delta$+$\Delta^2$ + SVM & 59.6 & ±8.0  & 0.588 \\
+Full 425-dim SVM-RBF*          & 61.8 & ±8.1  & 0.606 \\
+Random Forest (400 trees)      & 54.8 & ±9.6  & 0.531 \\
+\textbf{Enhanced BiLSTM (proposed)} & \textbf{64.9} & \textbf{±11.5} & \textbf{0.633} \\
+Transformer Encoder (A3)       & 68.0 & ±9.4  & 0.665 \\
+Soft-Voting Ensemble (A5)      & \textbf{68.1} & \textbf{±9.4} & \textbf{0.668} \\
+\hline\hline
+\end{tabular}
+\vspace{2pt}
+{\small Values are reported from the existing result summaries. The ablation CSV reports 61.80\% $\pm$ 8.11\% for the full-feature SVM; the model-comparison CSV reports 58.45\% $\pm$ 9.27\%. Reconcile against fold-level predictions before citing a final SVM score. Sequence-model results may be affected by emotion-grouped file ordering.}
+\end{table}
+
+
+% ==========================================================
+% TABLE II — Per-class Metrics (Enhanced BiLSTM, LOAO)
+% ==========================================================
+\begin{table}[!htbp]
+\renewcommand{\arraystretch}{1.2}
+\caption{Per-class P/R/F1 — Enhanced BiLSTM (425-dim, LOAO, 24 folds)}
+\label{tab:per_class}
+\centering
+\begin{tabular}{lcccc}
+\hline\hline
+\textbf{Emotion} & \textbf{P} & \textbf{R} & \textbf{F1} & \textbf{N} \\
+\hline
+Angry       & 0.633 & 0.551 & 0.589 & 376 \\
+Calm        & 0.706 & 0.841 & 0.768 & 328 \\
+Disgust     & 0.453 & 0.547 & 0.495 & 192 \\
+Fearful     & 0.685 & 0.654 & 0.669 & 376 \\
+Happy       & 0.820 & 0.641 & 0.719 & 376 \\
+Neutral     & 0.561 & 0.750 & 0.642 &  92 \\
+Sad         & 0.607 & 0.572 & 0.589 & 376 \\
+Surprised   & 0.605 & 0.719 & 0.657 & 192 \\
+\hline
+Macro avg   & 0.634 & 0.659 & 0.641 & 2308 \\
+Weighted avg & 0.658 & 0.649 & 0.649 & 2308 \\
+\hline\hline
+\end{tabular}
+\end{table}
+\par\smallskip\noindent\small The class supports sum to 2,308, while the feature set contains 2,452 utterances; the available files do not explain the difference.\normalsize
+
+% ==========================================================
+% TABLE III — Architecture Comparison: Original vs Enhanced
+% ==========================================================
+\begin{table}[!htbp]
+\renewcommand{\arraystretch}{1.2}
+\caption{Architecture Comparison: Original BiLSTM vs Enhanced BiLSTM}
+\label{tab:architecture_comparison}
+\centering
+\begin{tabular}{lcc}
+\hline\hline
+\textbf{Component} & \textbf{Original (411-dim)} & \textbf{Enhanced (425-dim)} \\
+\hline
+Feature dim       & 411 & 425 (+Tonnetz 12, Harm 1, RMS 1) \\
+Context window    & $w=5$ & $w=6$ \\
+Hidden dim        & 256 & 320 (\textbf{+25\%}) \\
+LSTM layers       & 2 & 3 (\textbf{deeper}) \\
+Attention type    & Additive & Scaled dot-product \\
+Loss              & CE + LS 0.1 & Class-weighted CE + LS 0.05 \\
+Augmentation      & None & Mixup $\alpha=0.2$ \\
+LR scheduler      & CosineAnnealingLR & OneCycleLR (15\% warmup) \\
+Epochs/patience   & 20/7 & 30/10 \\
+\hline
+\textbf{LOAO Accuracy} & 62.4\% $\pm10.4$\% & \textbf{64.9\% $\pm11.5$\%} \\
+\textbf{Weighted F1}   & 0.608 & \textbf{0.633} \\
+\textbf{Cohen's} $\kappa$ & 0.5615 & \textbf{0.5916} \\
+\hline\hline
+\end{tabular}
+\end{table}
+
+
+% ==========================================================
+% TABLE IV — Ablation Study (SVM-RBF, LOAO, 425-dim)
+% ==========================================================
+\begin{table}[!htbp]
+\renewcommand{\arraystretch}{1.2}
+\caption{Feature Ablation Study — SVM-RBF LOAO on RAVDESS}
+\label{tab:ablation}
+\centering
+\begin{tabular}{lccc}
+\hline\hline
+\textbf{Feature configuration} & \textbf{Acc (mean)} & \textbf{±std} & \textbf{F1-wt} \\
+\hline
+Metadata only (baseline)      & 15.3\% & ±0.4\% & 0.072 \\
+MFCC-40 mean only             & 51.6\% & ±9.8\% & 0.498 \\
+MFCC + $\Delta$ + $\Delta^2$ (240-dim) & 59.6\% & ±8.0\% & 0.588 \\
+Full 425-dim feature set      & \textbf{61.8\%} & ±8.1\% & \textbf{0.606} \\
+\hline\hline
+\end{tabular}
+\end{table}
+
+
+% ==========================================================

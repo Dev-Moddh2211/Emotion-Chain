@@ -1,0 +1,4 @@
+Model,Acc_mean,Acc_std
+"SVM-RBF (C=10, γ=0.005)",0.5845,0.0927
+Random Forest (500 trees),0.5514,0.0918
+BiLSTM Enhanced (proposed),0.649,0.115

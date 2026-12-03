@@ -1,0 +1,6 @@
+file,true,predicted,confidence,correct
+03-02-03-02-01-01-04.wav,happy,happy,99.7%,✓
+03-02-01-01-02-01-20.wav,neutral,neutral,98.8%,✓
+03-02-05-02-01-02-01.wav,angry,angry,98.9%,✓
+03-02-03-02-02-01-22.wav,happy,happy,99.4%,✓
+03-01-05-01-02-02-20.wav,angry,angry,98.3%,✓
